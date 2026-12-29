@@ -561,7 +561,7 @@ function askHere(anchor, o) {
 </div>
 <div id="pv" hidden><div id="pvTop"><div id="pvCap"></div><button id="pvX" data-pt="x" aria-label="닫기">✕</button></div><div id="pvStage"><button class="pvn" data-pv="-1">‹</button><div id="pvBox"></div><button class="pvn" data-pv="1">›</button></div><div id="pvHint"></div><div id="pvTools"></div></div>
 <div id="led" hidden><div class="lt"><div class="seg" id="ledM"></div><span style="flex:1"></span><button id="ledFn">글꼴</button><button id="ledC">색</button><button id="ledSnd">소리</button><button id="ledFs">⛶</button><button id="ledX">닫기</button></div><div class="lrow" id="ledTy"></div><div class="lrow" id="ledPg"></div><div class="lrow" id="ledF" hidden></div><div id="ledMf"><div class="mw"><span class="mi sl"></span></div></div><div id="ledStage"><canvas id="ledCv"></canvas><div id="ledInfo"></div></div><div class="lrow" id="ledP"></div><div class="lrow lruns" id="ledRuns"></div><div class="lb2"><button id="ledGo">시작</button><div id="ledCh"><span class="sl"></span></div><div class="lbR"><button id="ledRs" class="sm">초기화</button><button id="ledSave" class="sm">끝·기록</button></div></div></div>
-<script src="rec/data.js?v=10"></script>
+<script>/* 12/29 새 기록이 바로 보이게: 5분마다 새로 받음 */document.write('<script src="rec/data.js?v='+Math.floor(Date.now()/3e5)+'"><\/script>')</script>
 
 <div id="toast"></div>
 <div id="run" data-ph="prep" hidden>
@@ -1166,8 +1166,9 @@ function dayCards(k) {
   const ed = recEd(), del = ls.get('wt.recDel', []);
   const base = ((RD()[String(k)] || {}).cards || []).filter(c => !del.includes(c.id)).map(c => Object.assign({k, base: 1}, c, ed[c.id] || {}));
   const mine = recMine().filter(c => c.k === k).map(c => Object.assign({}, c, ed[c.id] || {}));
-  const logs = getLog().filter(x => dkey(x.s) === k).map(x => Object.assign({id: 'L' + x.id, k, t: hm(x.s) + '~' + hm(x.e), cat: '타이머', ti: (x.nm || '자유 운동') + ' · 타이머 기록', ph: [], gear: [], auto: 1,
-    cap: x.it.map(y => y.one ? `${y.nm} ${sayDur(y.work)}` : `${y.nm} ${y.sets}세트${y.sets < y.of ? '/' + y.of : ''}`).join(' · ') + ` · ${Math.max(1, Math.round((x.e - x.s) / 60000))}분${x.full ? '' : ' (중간 종료)'}`}, ed['L' + x.id] ? {o: ed['L' + x.id].o} : {}));
+  /* 12/29 타이머 기록도 제목·글·사진·세트 모두 고칠 수 있음 (al = 타이머가 잰 원래 줄) */
+  const logs = getLog().filter(x => dkey(x.s) === k).map(x => { const c = Object.assign({id: 'L' + x.id, k, t: hm(x.s) + '~' + hm(x.e), cat: '타이머', ti: (x.nm || '자유 운동') + ' · 타이머 기록', ph: [], gear: [], auto: 1,
+    cap: x.it.map(y => y.one ? `${y.nm} ${sayDur(y.work)}` : `${y.nm} ${y.sets}세트${y.sets < y.of ? '/' + y.of : ''}`).join(' · ') + ` · ${Math.max(1, Math.round((x.e - x.s) / 60000))}분${x.full ? '' : ' (중간 종료)'}`}); c.al = c.cap; c.sn = x.it.reduce((a, y) => a + (y.one ? 1 : y.sets), 0); return Object.assign(c, ed['L' + x.id] || {}); });
   const all = base.concat(mine, logs), starts = all.filter(c => /근력|유산소|준비|타이머/.test(c.cat) && toMin(c.t) != null).map(c => toMin(c.t));
   /* 시각 없는 식단 카드 → 운동 시작 2시간 전(오전 11시 이후)으로 자동 */
   if (starts.length) all.forEach(c => { if (c.cat === '식단' && !c.t) { const m = Math.max(660, Math.min(...starts) - 120); c.t = p2(Math.floor(m / 60)) + ':' + p2(m % 60); c.tq = 1; } });
@@ -1199,7 +1200,7 @@ function fmtSets(S) {
   return g.map(x => `${x.w != null ? x.w + 'kg ' : ''}${x.r.length > 1 && x.r.every(r => r === x.r[0]) ? `${x.r.length}세트 × ${x.r[0]}회` : x.r.join('·') + '회'}`).join(' + ');
 }
 function setsHTML(c) {
-  const S = setsOf(c); if (!S) return '';
+  const S = setsOf(c); if (!S) return c.auto ? `<div class="sets"><button class="gc add" data-smk="${c.id}">＋ 세트별 무게·횟수 (${Math.min(c.sn || 4, 20)}세트)</button></div>` : '';
   const sel = RV.wSel && RV.wSel.startsWith(c.id + '|') ? +RV.wSel.split('|')[1] : -1;
   return `<div class="sets"><span class="gl">세트</span>${S.map((x, i) => `<span class="sc ${sel === i ? 'on' : ''} ${x.d ? 'dn' : ''}"><b class="k" data-sk="${c.id}|${i}">${x.d ? '✓' : '○'}</b><b data-sw="${c.id}|${i}">${x.w != null ? x.w : '–'}</b><i>kg</i><b class="r" data-sr="${c.id}|${i}">${x.r}</b><i>회</i></span>`).join('')}<button class="gc add" data-sa="${c.id}">＋세트</button>${S.length ? `<button class="gc" data-sd="${c.id}">−세트</button>` : ''}</div>`
     + (sel >= 0 ? `<div class="wst"><button data-wd="${c.id}|-2.5">−2.5</button><b>${S[sel].w != null ? S[sel].w : 0}kg</b><button data-wd="${c.id}|2.5">+2.5</button><button data-wall="${c.id}">모든 세트 이 무게</button><button data-wx>닫기</button></div>` : '');
@@ -1217,6 +1218,7 @@ function bindSets(box, find) {
   box.querySelectorAll('[data-wd]').forEach(b => b.onclick = () => { const [id, d] = b.dataset.wd.split('|'), i = +RV.wSel.split('|')[1], S = get(id); S[i].w = Math.max(0, Math.round(((S[i].w || 0) + +d) * 10) / 10); vib(10); put(id, S); });
   box.querySelectorAll('[data-wall]').forEach(b => b.onclick = () => { const id = b.dataset.wall, i = +RV.wSel.split('|')[1], S = get(id); S.forEach(x => x.w = S[i].w); put(id, S); toast('모든 세트 같은 무게'); });
   box.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { const [id, i] = b.dataset.sk.split('|'), S = get(id); S[+i].d = !S[+i].d; vib(S[+i].d ? 25 : 10); if (S.every(x => x.d)) toast('세트 다 했어요 ✓ 완료'); put(id, S); });
+  box.querySelectorAll('[data-smk]').forEach(b => b.onclick = () => { const c = find(b.dataset.smk); put(c.id, [...Array(Math.min(c.sn || 4, 20))].map(() => ({w: null, r: 10}))); });
   box.querySelectorAll('[data-wx]').forEach(b => b.onclick = () => { RV.wSel = ''; paintRec(); });
   box.querySelectorAll('[data-sa]').forEach(b => b.onclick = () => { const id = b.dataset.sa, S = get(id); S.push(Object.assign({w: null, r: 12}, S[S.length - 1])); put(id, S); });
   box.querySelectorAll('[data-sd]').forEach(b => b.onclick = () => { const id = b.dataset.sd, S = get(id); S.pop(); RV.wSel = ''; put(id, S); });
@@ -1229,7 +1231,7 @@ function wHist() {
   const H = {};
   const add = (n, k, w) => { n = canonEx(n); let key = nz(n); if (key.length < 2) return; const ex = Object.keys(H).find(x => x.length > 3 && key.length > 3 && (x.includes(key) || key.includes(x))); if (ex) key = ex; const h = H[key] = H[key] || {n, L: []}; if (n.length > h.n.length) h.n = n; const e = h.L.find(x => x.k === k); if (e) e.w = Math.max(e.w, w); else h.L.push({k, w}); };
   allDays().forEach(k => { const seen = new Set();
-    dayCards(k).forEach(c => { const S = setsOf(c); if (!S) return; const ws = S.map(x => x.w).filter(w => w != null && w > 0); if (!ws.length) return; const n = exName(c.ti); seen.add(nz(n)); add(n, k, Math.max(...ws)); });
+    dayCards(k).forEach(c => { const S = setsOf(c); if (!S) return; const ws = S.map(x => x.w).filter(w => w != null && w > 0); if (!ws.length) return; const n = exName(c.auto ? c.al : c.ti); seen.add(nz(n)); add(n, k, Math.max(...ws)); });
     dayInfo(k).items.forEach(t => { const n = exName(t), w = kgs(t); if (w.length && !seen.has(nz(n))) add(n, k, Math.max(...w)); }); });
   Object.values(H).forEach(h => h.L.sort((a, b) => a.k - b.k)); return H;
 }
@@ -1309,23 +1311,23 @@ function paintRec() {
     h += `<div class="lnav"><button class="nb" data-rn="-1">‹</button><div class="ld">${md(kDate(RV.k))}${RV.k === today ? '<span class="today">오늘</span>' : ''}<small>${shown.length}건</small></div><button class="nb" data-rn="1">›</button></div>`;
     if (RV.ccp) h += pickRow('c', RV.ccp); else if (RV.pre) h += `<div class="box2"><h3>색 조합<small>기록 분류·부위 색을 한 번에 · 분류 칩을 길게 누르면 하나씩</small></h3>${presetRow()}<div class="rbar" style="margin:6px 0 0"><button class="chip" data-pcx>닫기</button></div></div>`;
     const st = sumText(RV.k, cards); const allGear = [...new Set(cards.flatMap(c => c.gear || []))], got = allGear.filter(g => cards.some(c => (ok[c.id] || {})[g]));
-    const SS = cards.filter(c => !c.auto).map(c => setsOf(c)).filter(Boolean), sAll = SS.reduce((a, S) => a + S.length, 0), sDone = SS.reduce((a, S) => a + S.filter(x => x.d).length, 0), cDone = SS.filter(S => S.length && S.every(x => x.d)).length;
-    if (cards.length || st) h += `<div class="code" contenteditable="true" data-sum="${RV.k}" data-ph="종목 한 줄씩">${esc(st)}</div>` + (sAll ? `<div class="dsum">${RV.k === today ? '오늘' : '이 날'} 완료 세트 <b>${sDone}/${sAll}</b> · 끝낸 종목 <b>${cDone}/${SS.length}</b>${sDone ? ` · 볼륨 <b>${Math.round(cards.filter(c => !c.auto && !/어시스트|보조/.test(c.ti + (c.cap || ''))).reduce((a, c) => a + (setsOf(c) || []).filter(x => x.d).reduce((b, x) => b + (x.w || 0) * (x.r || 0), 0), 0)).toLocaleString()}kg</b>` : ''}</div>` : '') + (allGear.length ? `<div class="hint" style="text-align:left;margin:0">준비물 ${got.length}/${allGear.length} 챙김</div>` : '');
+    const SS = cards.filter(c => !c.auto || Array.isArray(c.sets)).map(c => setsOf(c)).filter(Boolean), sAll = SS.reduce((a, S) => a + S.length, 0), sDone = SS.reduce((a, S) => a + S.filter(x => x.d).length, 0), cDone = SS.filter(S => S.length && S.every(x => x.d)).length;
+    if (cards.length || st) h += `<div class="code" contenteditable="true" data-sum="${RV.k}" data-ph="종목 한 줄씩">${esc(st)}</div>` + (sAll ? `<div class="dsum">${RV.k === today ? '오늘' : '이 날'} 완료 세트 <b>${sDone}/${sAll}</b> · 끝낸 종목 <b>${cDone}/${SS.length}</b>${sDone ? ` · 볼륨 <b>${Math.round(cards.filter(c => (!c.auto || Array.isArray(c.sets)) && !/어시스트|보조/.test(c.ti + (c.cap || ''))).reduce((a, c) => a + (setsOf(c) || []).filter(x => x.d).reduce((b, x) => b + (x.w || 0) * (x.r || 0), 0), 0)).toLocaleString()}kg</b>` : ''}</div>` : '') + (allGear.length ? `<div class="hint" style="text-align:left;margin:0">준비물 ${got.length}/${allGear.length} 챙김</div>` : '');
   } else h += `<p class="sum">「${esc(RV.q)}」 ${shown.length}건</p>`;
   let last = 0;
   h += `<div id="recList">` + (shown.length ? shown.map(c => {
     const head = RV.q && c.k !== last ? `<div class="lgd">${md(kDate(c.k))}${c.k === today ? ' · 오늘' : ''}</div>` : ''; last = c.k;
-    const g = c.gear || [], o = ok[c.id] || {}, ce = c.auto ? '' : 'contenteditable="true"';
+    const g = c.gear || [], o = ok[c.id] || {}, ce = 'contenteditable="true"';
     const media = (c.vd ? `<span class="th vd" data-pv="${c.id}|v" style="background-image:url('${dirOf(c.pk || c.k)}/${c.vd}.jpg')"></span>` : '')
       + (c.ph || []).map((p, i) => thHTML(c, p, i)).join('')
-      + (c.auto ? '' : `<span class="th add" data-padd="${c.id}"><i>＋</i>사진</span>`);
-    const delB = `<span class="cbt">${RV.q ? '' : `<button data-mv="${c.id}|-1" aria-label="위로">↑</button><button data-mv="${c.id}|1" aria-label="아래로">↓</button>`}${c.auto ? '' : `<button class="sv" data-sv="${c.id}">💾 저장</button><button data-ed="${c.id}">✎ 수정</button>`}<button class="del ${RV.delArm === c.id ? 'arm' : ''}" data-del="${c.id}">${RV.delArm === c.id ? '정말 삭제' : '🗑'}</button></span>`;
+      + (`<span class="th add" data-padd="${c.id}"><i>＋</i>사진</span>`);
+    const delB = `<span class="cbt">${RV.q ? '' : `<button data-mv="${c.id}|-1" aria-label="위로">↑</button><button data-mv="${c.id}|1" aria-label="아래로">↓</button>`}<button class="sv" data-sv="${c.id}">💾 저장</button><button data-ed="${c.id}">✎ 수정</button><button class="del ${RV.delArm === c.id ? 'arm' : ''}" data-del="${c.id}">${RV.delArm === c.id ? '정말 삭제' : '🗑'}</button></span>`;
     return head + `<div style="--cc:${ccOf(c.cat)}" class="tl c-${c.cat}${c.plan && !(setsOf(c) || []).some(x => x.d) && !(c.ph || []).length ? ' plan' : ''}" data-cid="${c.id}"><div class="hd2"><span class="tm ${c.t && !c.tq ? '' : 'q'}" data-tm="${c.id}" data-raw="${esc(c.t || '')}">${c.t ? cute(c.t) + (c.tq ? '쯤' : '') : '시각 ✎'}</span><span class="ti" ${ce} data-e="${c.id}|ti" data-ph="제목">${esc(c.ti)}</span><span class="ct" data-cc="${c.id}">${c.cat}</span>${c.plan && !(setsOf(c) || []).some(x => x.d) && !(c.ph || []).length ? '<span class="pl">아직</span>' : ''}${(S => S && S.length && S.every(x => x.d) ? '<span class="dn2">✓ 완료</span>' : '')(c.auto ? null : setsOf(c))}${delB}</div>`
       + (media ? `<div class="ph2">${media}</div>` : '')
       + (RV.cAdd === c.id ? `<div class="cadd"><button data-ca="gal">🖼 갤러리·영상</button><button data-ca="cam">📷 찍기</button><button data-ca="clip">📋 붙여넣기</button><button data-ca="x">닫기</button><div class="pz2" tabindex="0" id="pz2">PC: 여기를 누르고 Ctrl+V (여러 장 가능)</div></div>` : '')
-      + `<div class="cp" ${ce} data-e="${c.id}|cap" data-ph="설명 쓰기">${esc(c.cap || '')}</div>` + (c.auto ? '' : setsHTML(c))
-      + (c.auto ? '' : `<div class="my" contenteditable="true" data-e="${c.id}|my" data-ph="✎ 내 메모">${esc(c.my || '')}</div>`)
-      + (c.auto ? '' : `<div class="gr"><span class="gl">준비물</span>${g.map((x, i) => `<button class="gc ${o[x] ? 'ok' : ''}" data-g="${c.id}|${i}">${esc(x)}</button>`).join('')}<button class="gc add" data-ga="${c.id}">＋</button></div>`)
+      + `<div class="cp" ${ce} data-e="${c.id}|cap" data-ph="설명 쓰기">${esc(c.cap || '')}</div>` + (c.auto && (c.cap || '') !== c.al ? `<div class="lsub">타이머가 잰 값: ${esc(c.al)}</div>` : '') + setsHTML(c)
+      + (`<div class="my" contenteditable="true" data-e="${c.id}|my" data-ph="${c.auto ? '✎ 어떻게 했는지 (예: 오버헤드 한 팔 8kg → 양손 22kg · 팔꿈치 고정)' : '✎ 내 메모'}">${esc(c.my || '')}</div>`)
+      + (`<div class="gr"><span class="gl">준비물</span>${g.map((x, i) => `<button class="gc ${o[x] ? 'ok' : ''}" data-g="${c.id}|${i}">${esc(x)}</button>`).join('')}<button class="gc add" data-ga="${c.id}">＋</button></div>`)
       + `</div>` + (RV.q ? '' : `<button class="ins" data-ins="${c.id}" aria-label="여기 아래에 추가">＋</button>`);
   }).join('') : `<p class="hint">${RV.q ? '찾는 기록이 없어요' : '이 날은 기록이 없어요 · 「＋ 추가」로 넣기'}</p>`) + `</div>`;
   box.innerHTML = h;
@@ -1351,7 +1353,7 @@ function paintRec() {
       bc.onclick = () => { el.innerText = org; el.blur(); row.remove(); toast('취소 — 원래 글로', 1500); back(); }; el.after(row); });
     el.addEventListener('blur', () => setTimeout(() => { const n = el.nextElementSibling; if (n && n.classList.contains('svRow') && document.activeElement !== el) n.remove(); }, 250)); });
   const sm = box.querySelector('[data-sum]'); if (sm) sm.addEventListener('blur', () => { const v = sm.innerText.replace(/\n+$/, ''); if (v !== sumText(RV.k, cards)) setDay(RV.k, {sum: v}); });
-  box.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { const c = find(b.dataset.tm); if (!c || c.auto || b.querySelector('input')) return;
+  box.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { const c = find(b.dataset.tm); if (!c || b.querySelector('input')) return;
     b.innerHTML = `<input value="${esc(c.t || '')}" placeholder="15:40 또는 18:25~18:40">`; const i = b.firstChild; i.focus(); i.select();
     const done = () => { editCard(c.id, {t: i.value.trim(), tq: 0}); paintRec(); }; i.onblur = done; i.onkeydown = e => { if (e.key === 'Enter') i.blur(); if (e.key === 'Escape') { i.onblur = null; paintRec(); } }; });
   box.querySelectorAll('[data-cc]').forEach(b => { const c = find(b.dataset.cc); if (!c || c.auto) return;
@@ -1534,8 +1536,9 @@ function openEd(id) {
   $('#edCap').addEventListener('paste', async e => { const fs = [...(e.clipboardData || {}).files || []].filter(f => /^image|^video/.test(f.type)); if (!fs.length) return; e.preventDefault(); const ph = await storeFiles(fs.map(f => new File([f], f.name || 'paste.png', {type: f.type})), ED.id); ED.ph = ED.ph.concat(ph); edPaint(); toast(`${fs.length}장 붙임`); });
 }
 function moveDay(id, k0, nk) {
-  const c = dayCards(k0).find(x => x.id === id); if (!c || c.auto) return;
-  if (String(id).startsWith('u')) editCard(id, {k: nk, pk: c.pk || c.k});
+  const c = dayCards(k0).find(x => x.id === id); if (!c) return;
+  if (c.auto) { const df = kDate(nk) - kDate(k0); ls.set('wt.log', getLog().map(x => 'L' + x.id === id ? Object.assign({}, x, {s: x.s + df, e: x.e + df}) : x)); }
+  else if (String(id).startsWith('u')) editCard(id, {k: nk, pk: c.pk || c.k});
   else { const cp = {}; ['t', 'tq', 'tt', 'cat', 'ti', 'cap', 'my', 'ph', 'vd', 'gear', 'tr', 'orig', 'sets', 'runs', 'tx', 'o'].forEach(f => { if (c[f] !== undefined) cp[f] = c[f]; });
     const L = recMine(); L.push(Object.assign(cp, {id: 'u' + Date.now() + Math.floor(Math.random() * 1000), k: nk, pk: c.pk || c.k})); ls.set('wt.rec', L); ls.set('wt.recDel', ls.get('wt.recDel', []).concat(id)); }
   RV.k = nk; toast(`${md(kDate(nk))}로 옮김`);
@@ -1593,7 +1596,7 @@ function showPv() {
   $('#pvBox').innerHTML = x.v ? `<video src="${x.v}" controls autoplay muted playsinline></video>` : `<img src="${src}" alt="" draggable="false">` + (box2 ? '<div id="pvSel"><i class="g1"></i><i class="g2"></i><b data-h="nw"></b><b data-h="ne"></b><b data-h="sw"></b><b data-h="se"></b></div>' : '');
   $('#pv').classList.toggle('edit', !!PV.mode);
   $('#pvCap').innerHTML = `${PV.c.t ? cute(PV.c.t) + ' ' : ''}${esc(PV.c.ti)} · ${PV.i + 1}/${PV.list.length}`;
-  const ed = !PV.c.auto, img = !x.v, B = (k, ic, l, cls) => `<button data-pt="${k}" class="${cls || ''}"><span>${ic}</span>${l}</button>`;
+  const ed = true, img = !x.v, B = (k, ic, l, cls) => `<button data-pt="${k}" class="${cls || ''}"><span>${ic}</span>${l}</button>`;
   const tb = $('#pvTxt'); if (PV.mode !== 'txt' && tb) tb.remove();
   if (PV.mode === 'txt') { $('#pvTools').innerHTML = ''; showTxt(); }
   else if (PV.mode === 'pin') $('#pvTools').innerHTML = B('cancel', '✕', '취소');
@@ -1942,7 +1945,7 @@ const PART_RX = [['가슴', /가슴|체스트|벤치|플라이|펙|딥스/], ['�
 function partOfEx(t, k) { const n = String(t || ''); if (/로우|풀다운/.test(n)) return '등'; if (/스컬|킥백|트라이셉/.test(n)) return '삼두'; for (const [p, rx] of PART_RX) if (rx.test(n)) return p; const ps = [...partsOf(k)].filter(x => !/유산소|복근|기타/.test(x)); return ps[0] ? ps[0].replace(/윗등|아랫등/, '등') : '기타'; }
 function weekVolE(days) { const V = {}, E = {}; days.forEach(k => { const cs = dayCards(k); if (!cs.some(c => !c.auto && Array.isArray(c.sets))) { /* 세트 칸이 없던 예전 날: 「종목 30kg · 4세트」 글에서 추정 (횟수 12회 기준) */
     dayInfo(k).items.forEach(t => { const w = kgs(t); if (!w.length || /어시스트|보조/.test(t)) return; const ns = +((/(\d+)\s*세트/.exec(t) || [])[1] || 4), v = Math.max(...w) * ns * 12, p = partOfEx(t, k), n = exName(t) + ' (추정)'; V[p] = (V[p] || 0) + v; E[p] = E[p] || {}; E[p][n] = (E[p][n] || 0) + v; }); }
-  cs.forEach(c => { if (c.auto || /어시스트|보조/.test((c.ti || '') + (c.cap || ''))) return; const S = setsOf(c); if (!S) return; const v = S.reduce((a, x) => a + (x.w || 0) * (x.r || 0), 0); if (!v) return; const p = partOfEx(c.ti, k), n = exName(c.ti) || c.ti; V[p] = (V[p] || 0) + v; E[p] = E[p] || {}; E[p][n] = (E[p][n] || 0) + v; }); }); return {V, E}; }
+  cs.forEach(c => { if ((c.auto && !Array.isArray(c.sets)) || /어시스트|보조/.test((c.ti || '') + (c.cap || ''))) return; const S = setsOf(c); if (!S) return; const v = S.reduce((a, x) => a + (x.w || 0) * (x.r || 0), 0); if (!v) return; const nm = c.auto ? c.al : c.ti, p = partOfEx(nm, k), n = exName(nm) || nm; V[p] = (V[p] || 0) + v; E[p] = E[p] || {}; E[p][n] = (E[p][n] || 0) + v; }); }); return {V, E}; }
 const weekVol = days => weekVolE(days).V;
 const shiftDays = (days, w) => days.map(k => { const d = kDate(k); d.setDate(d.getDate() + 7 * w); return dkey(d); });
 function volBox(days) {
