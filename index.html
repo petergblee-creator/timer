@@ -233,7 +233,9 @@ mark{background:#F5C400;color:#111;border-radius:3px;animation:fl .5s 6 alternat
 .ln .lx{flex:none;color:#666;font-size:11px;padding:0 4px;background:none;border:0}
 .p2g{display:grid;gap:0 10px}@media (min-width:700px){.p2g{grid-template-columns:1fr 1fr}}
 .cbt{display:flex;gap:3px;margin-left:auto}.cbt button{font-size:11px;color:#999;border:1px solid #333;border-radius:99px;padding:1px 7px;background:none}
-.cbt .del{margin-left:0}.cbt .sv{background:#F5C400;color:#111;border-color:#F5C400;font-weight:800}.svIn{display:block;width:100%;margin:6px 0 2px;padding:10px;border:0;border-radius:10px;background:#F5C400;color:#111;font-size:15px;font-weight:900;box-shadow:0 2px 8px #0006}
+.cbt .del{margin-left:0}.cbt .mi{display:none;color:#ddd;background:#ffffff0d;border-color:#ffffff26;padding:3px 10px}.cbt .mo{border-color:transparent;font-size:15px;line-height:1;padding:3px 8px;color:#aaa}.cbt.op .mi{display:inline-block}.cbt.op [data-mv]{display:none}.cbt .mi.arm{background:#E5484D;color:#fff;border-color:#E5484D;font-weight:800}.cbt.op .mo{color:#fff;background:#ffffff14}.cbt [data-sv]{color:var(--cc);border-color:var(--cc)}
+.padd{position:relative;align-self:flex-end;justify-self:start;flex:none;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:none;color:#fff;opacity:.28;font-size:13px;line-height:20px;text-align:center;cursor:pointer}.padd::before{content:"";position:absolute;inset:-10px -12px -6px -6px}.padd:hover,.padd.on{opacity:.8}
+.svIn{display:block;width:100%;margin:6px 0 2px;padding:10px;border:0;border-radius:10px;background:#F5C400;color:#111;font-size:15px;font-weight:900;box-shadow:0 2px 8px #0006}
 .ins{display:block;margin:-4px 0 -2px -3px;width:16px;height:16px;border-radius:50%;border:1px dashed #555;background:#0b0b0b;color:#888;font-size:11px;line-height:13px;padding:0;position:relative;z-index:1}
 .ins:active{border-color:#F5C400;color:#F5C400}
 .ln .mv2{flex:none;display:flex;gap:2px;align-self:center}.ln .mv2 button{font-size:10px;color:#777;border:1px solid #2a2a2a;border-radius:5px;padding:0 5px;background:none;line-height:16px}
@@ -1320,8 +1322,8 @@ function paintRec() {
     const g = c.gear || [], o = ok[c.id] || {}, ce = 'contenteditable="true"';
     const media = (c.vd ? `<span class="th vd" data-pv="${c.id}|v" style="background-image:url('${dirOf(c.pk || c.k)}/${c.vd}.jpg')"></span>` : '')
       + (c.ph || []).map((p, i) => thHTML(c, p, i)).join('')
-      + (`<span class="th add" data-padd="${c.id}"><i>＋</i>사진</span>`);
-    const delB = `<span class="cbt">${RV.q ? '' : `<button data-mv="${c.id}|-1" aria-label="위로">↑</button><button data-mv="${c.id}|1" aria-label="아래로">↓</button>`}<button class="sv" data-sv="${c.id}">💾 저장</button><button data-ed="${c.id}">✎ 수정</button><button class="del ${RV.delArm === c.id ? 'arm' : ''}" data-del="${c.id}">${RV.delArm === c.id ? '정말 삭제' : '🗑'}</button></span>`;
+      + (`<button class="padd ${RV.cAdd === c.id ? 'on' : ''}" data-padd="${c.id}" aria-label="사진 추가" title="사진 추가">＋</button>`);
+    const delB = `<span class="cbt ${RV.mo === c.id || RV.delArm === c.id ? 'op' : ''}">${RV.q ? '' : `<button data-mv="${c.id}|-1" aria-label="위로">↑</button><button data-mv="${c.id}|1" aria-label="아래로">↓</button>`}<button class="mi" data-sv="${c.id}">저장</button><button class="mi" data-ed="${c.id}">수정</button><button class="mi del ${RV.delArm === c.id ? 'arm' : ''}" data-del="${c.id}">${RV.delArm === c.id ? '삭제할까요?' : '삭제'}</button><button class="mo" data-mo="${c.id}" aria-label="저장·수정·삭제" title="저장·수정·삭제">⋯</button></span>`;
     return head + `<div style="--cc:${ccOf(c.cat)}" class="tl c-${c.cat}${c.plan && !(setsOf(c) || []).some(x => x.d) && !(c.ph || []).length ? ' plan' : ''}" data-cid="${c.id}"><div class="hd2"><span class="tm ${c.t && !c.tq ? '' : 'q'}" data-tm="${c.id}" data-raw="${esc(c.t || '')}">${c.t ? cute(c.t) + (c.tq ? '쯤' : '') : '시각 ✎'}</span><span class="ti" ${ce} data-e="${c.id}|ti" data-ph="제목">${esc(c.ti)}</span><span class="ct" data-cc="${c.id}">${c.cat}</span>${c.plan && !(setsOf(c) || []).some(x => x.d) && !(c.ph || []).length ? '<span class="pl">아직</span>' : ''}${(S => S && S.length && S.every(x => x.d) ? '<span class="dn2">✓ 완료</span>' : '')(c.auto ? null : setsOf(c))}${delB}</div>`
       + (media ? `<div class="ph2">${media}</div>` : '')
       + (RV.cAdd === c.id ? `<div class="cadd"><button data-ca="gal">🖼 갤러리·영상</button><button data-ca="cam">📷 찍기</button><button data-ca="clip">📋 붙여넣기</button><button data-ca="x">닫기</button><div class="pz2" tabindex="0" id="pz2">PC: 여기를 누르고 Ctrl+V (여러 장 가능)</div></div>` : '')
@@ -1342,7 +1344,9 @@ function paintRec() {
     if (Object.keys(P).length) editCard(id, P);
     const s2 = box.querySelector('[data-sum]'); if (s2) { const v = s2.innerText.replace(/\n+$/, ''); if (v !== sumText(RV.k, cards)) setDay(RV.k, {sum: v}); }
     if (document.activeElement && box.contains(document.activeElement)) document.activeElement.blur();
-    vib(15); toast('저장되었습니다', 2500); }; });
+    RV.mo = ''; box.querySelectorAll('.cbt.op').forEach(x => x.classList.remove('op')); vib(15); toast('저장되었습니다', 2500); }; });
+  /* ⋯ : 저장·수정·삭제를 그 자리에서 펼치고 접기 (한 번에 한 카드만) */
+  box.querySelectorAll('[data-mo]').forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { const on = RV.mo !== b.dataset.mo; RV.mo = on ? b.dataset.mo : ''; RV.delArm = ''; box.querySelectorAll('.cbt.op').forEach(x => x.classList.remove('op')); if (on) b.parentNode.classList.add('op'); }; });
   /* 글 고치는 중이면 그 칸 바로 아래에 큰 「💾 저장」 → 누르면 저장 + 「저장되었습니다」 1초 */
   box.querySelectorAll('[data-e],[data-sum]').forEach(el => { if (el.getAttribute('contenteditable') !== 'true') return;
     el.addEventListener('focus', () => { if (!box.querySelector('.svRow')) RV.svY = window.scrollY; box.querySelectorAll('.svRow').forEach(x => x.remove()); const org = el.innerText;
@@ -1362,13 +1366,13 @@ function paintRec() {
   const rpr = $('#rPre'); if (rpr) rpr.onclick = () => { RV.pre = !RV.pre; RV.ccp = ''; paintRec(); };
   /* 🗑 두 번 누르면 카드 삭제 (확인창 없이) */
   box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const id = b.dataset.del; if (RV.delArm !== id) { RV.delArm = id; clearTimeout(RV.delT); RV.delT = setTimeout(() => { RV.delArm = ''; paintRec(); }, 3000); return paintRec(); }
-    RV.delArm = ''; delCard(id); toast('카드 삭제'); paintRec(); });
+    RV.delArm = RV.mo = ''; delCard(id); toast('카드 삭제'); paintRec(); });
   bindSets(box, find);
   /* ↑ ↓ 순서 바꾸기 · ＋ 사이에 끼워 넣기 · ✎ 기록 수정 */
   box.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const [id, d] = b.dataset.mv.split('|'); moveCard(shown, id, +d); paintRec(); });
   box.querySelectorAll('[data-ins]').forEach(b => b.onclick = () => { const i = shown.findIndex(x => x.id === b.dataset.ins), a = shown[i], n = shown[i + 1];
     const oa = ordOf(a), ob = n ? ordOf(n) : oa + 10, id = newCard({cat: a.cat === '식단' ? '근력' : a.cat, t: a.t ? a.t.split('~').pop() : '', o: (oa + ob) / 2, gear: []}); openEd(id); });
-  box.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => openEd(b.dataset.ed));
+  box.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { RV.mo = ''; b.parentNode.classList.remove('op'); openEd(b.dataset.ed); });
   /* 카드에 사진 더하기 */
   box.querySelectorAll('[data-padd]').forEach(b => b.onclick = () => { RV.cAdd = RV.cAdd === b.dataset.padd ? '' : b.dataset.padd; paintRec(); const z = $('#pz2'); if (z) z.scrollIntoView({block: 'nearest'}); });
   box.querySelectorAll('[data-ca]').forEach(b => b.onclick = async () => { const a = b.dataset.ca, id = RV.cAdd;
