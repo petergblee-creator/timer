@@ -12,6 +12,6 @@ export async function boot(be, mk) {
   A.on(u => { uid = u; msg = ''; S.setUser(u); paint(); });
   b.onclick = () => { open = !open; paint(); if (open && uid) S.run(); };
   bar.onclick = async e => { const t = e.target.dataset && e.target.dataset.sy; if (!t) return;
-    if (t === 'go') S.run(); if (t === 'in') { try { await A.login(); } catch (x) { const c = String(x.code || ''); msg = /blocked/.test(c) ? '로그인 창이 막혔습니다 · 한 번 더 눌러 주세요' : /closed|cancel/.test(c) ? '' : '로그인이 안 됐습니다 (' + c.replace('auth/', '') + ')'; paint(); } }
+    if (t === 'go') S.run(); if (t === 'in') { try { await A.login(); } catch (x) { const c = String(x.code || ''); msg = /blocked/.test(c) ? '로그인 창이 막혔습니다 · 한 번 더 눌러 주세요' : /closed|cancel/.test(c) ? '로그인이 안 끝났습니다 · 다시 눌러 주세요' : '로그인이 안 됐습니다 (' + c.replace('auth/', '') + ')'; paint(); } }
     if (t === 'out') { if (e.target.dataset.arm) A.logout(); else { e.target.dataset.arm = 1; e.target.textContent = '로그아웃할까요?'; } } };
 }
