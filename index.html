@@ -314,6 +314,7 @@ mark{background:#F5C400;color:#111;border-radius:3px;animation:fl .5s 6 alternat
 #pvTxt .b button.on{background:#F5C400;color:#111;border-color:#F5C400;font-weight:800}
 #pv.kb #pvTop,#pv.kb #pvHint,#pv.kb #pvTxt .r.o{display:none}
 #pvMark{position:absolute;pointer-events:none;white-space:pre;font-weight:800;line-height:1.25;text-shadow:0 0 4px #000,0 0 2px #000;transform:translate(-50%,-50%);text-align:center;outline:1.5px dashed rgba(245,196,0,.8);outline-offset:5px;border-radius:2px}
+#syBar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11px;color:#aaa;padding:4px 2px}#syBar[hidden]{display:none}#syBar button{font:inherit;font-weight:700;padding:5px 10px;border-radius:12px;border:1px solid #666;background:none;color:inherit}#syB.on2{color:#4ade80}
 .sets{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px}
 .sets .gl{font-size:10px;color:#888}
 .sc{font-size:12px;padding:2px 7px;border-radius:8px;background:#1a1a1a;border:1px solid #333;display:inline-flex;gap:2px;align-items:baseline}
@@ -528,7 +529,8 @@ function askHere(anchor, o) {
 <div id="setup" class="on">
  <button class="fsb" data-fs>⛶</button>
  <div class="wrap">
-  <div class="tabs"><button data-tab="R">기록</button><button data-tab="T">타이머</button><button data-tab="P">리포트</button><button class="tbx" id="ciB">색</button><button class="tbx" id="thB">☀</button></div>
+  <div class="tabs"><button data-tab="R">기록</button><button data-tab="T">타이머</button><button data-tab="P">리포트</button><button class="tbx" id="ciB">색</button><button class="tbx" id="thB">☀</button><button class="tbx" id="syB">맞춤</button></div>
+  <div id="syBar" hidden></div>
   <button class="sec" id="resume" hidden>▶ 이어서 하기</button>
   <div class="jmp"><button id="jTop" aria-label="맨 위로">↑</button><button id="jBot" aria-label="맨 아래로">↓</button></div>
   <div id="tabR" hidden></div>
@@ -651,7 +653,7 @@ const VDEF = {
 };
 const NAMES = {prep: '준비', work: '운동', rest: '휴식', rrest: '라운드 휴식', irest: '종목 휴식', done: '끝'};
 const $ = s => document.querySelector(s);
-const ls = {get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+const ls = {get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} dispatchEvent(new CustomEvent('wtset', {detail: k})); }};
 const clone = o => JSON.parse(JSON.stringify(o));
 let cfg = Object.assign(clone(DEF), ls.get('wt.cfg2', {}));
 /* 부위 목록 새 버전: 옛 기본 칩(○○운동)만 새 목록으로, 직접 만든 칩은 뒤에 남김 */
@@ -1510,7 +1512,7 @@ async function pickThumb(k) {
 function gridThumbs(box) { box.querySelectorAll('[data-gidb]').forEach(async el => { const u = await idbURL(el.dataset.gidb); if (u) { el.style.backgroundImage = `url('${u}')`; el.firstChild && el.firstChild.nodeType === 3 && el.firstChild.remove(); } }); }
 /* ---- 사진: idb 키(rp: 사진 · rv: 영상) 또는 rec/ 폴더 파일 ---- */
 const isIdbK = p => /^r[pv]:/.test(p), isVid = p => /^rv:/.test(p);
-async function idbURL(k) { if (!urlCache[k]) { const b = await idb.get(k).catch(() => null); if (b) urlCache[k] = URL.createObjectURL(b); } return urlCache[k] || ''; }
+async function idbURL(k) { if (!urlCache[k]) { const b = await idb.get(k).catch(() => null) || (window.wtSync ? await wtSync.photo(k) : null); if (b) urlCache[k] = URL.createObjectURL(b); } return urlCache[k] || ''; }
 const fileURL = (c, p) => isIdbK(p) ? (urlCache[p] || '') : `${dirOf(c.pk || c.k)}/${p}.jpg`;
 function trStyle(c, p) { const r = (c.tr || {})[p]; if (!r) return ''; const [x, y, w, h] = r; return `background-size:${(100 / w).toFixed(2)}% ${(100 / h).toFixed(2)}%;background-position:${w < 1 ? (x / (1 - w) * 100).toFixed(2) : 0}% ${h < 1 ? (y / (1 - h) * 100).toFixed(2) : 0}%;`; }
 function thHTML(c, p, i) {
@@ -2241,6 +2243,10 @@ $('#ciB').onclick = () => { ls.set('wt.ci', (ls.get('wt.ci', 1) + 1) % 3); apply
 $('#thB').onclick = () => { const cur = ls.get('wt.look', ls.get('wt.light', false) ? 'light' : 'dark'), nx = {dark: 'light', light: 'pic', pic: 'dark'}[cur] || 'dark'; ls.set('wt.look', nx); ls.set('wt.light', nx === 'light');
   if (nx === 'pic') { const o = ls.get('wt.scene', 0); let r = Math.floor(Math.random() * SCENES.length); if (r === o) r = (r + 1) % SCENES.length; ls.set('wt.scene', r); toast('그림 · ' + SCENES[r][0] + ' (다시 누르면 밤 모드)'); } applyLook(); };
 applyLook();
+/* 12/31 다른 기기에서 바뀐 기록이 도착하면 다시 그림 (글을 쓰는 중이면 끝난 뒤에) */
+let syWait = 0;
+function syPaint() { clearTimeout(syWait); const a = document.activeElement; if (a && (a.isContentEditable || /INPUT|TEXTAREA/.test(a.tagName))) { syWait = setTimeout(syPaint, 1500); return; } if (RV.tab === 'R') paintRec(); if (RV.tab === 'P') paintParts(); if (RV.tab === 'T') paintLog(); }
+addEventListener('wtsync', e => { (e.detail || []).forEach(k => { if (urlCache[k]) { URL.revokeObjectURL(urlCache[k]); delete urlCache[k]; } }); syPaint(); });
 $('#jTop').onclick = () => $('#setup').scrollTo({top: 0, behavior: 'smooth'});
 $('#jBot').onclick = () => $('#setup').scrollTo({top: $('#setup').scrollHeight, behavior: 'smooth'});
 
@@ -2425,7 +2431,7 @@ paintSetup();
 setTab('R');
 })();
 </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script><script>/* THP 대표 사진(썸네일) 고르기 v2 — 그날 사진에서 고르기 · 새로 붙여넣기 · 글자로 만들기
+<script defer src="sync.js?v=1"></script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script><script>/* THP 대표 사진(썸네일) 고르기 v2 — 그날 사진에서 고르기 · 새로 붙여넣기 · 글자로 만들기
    THP.open({photos:[{url,label}], aspect:카드비율, spec, title, defaultText, onSave:r=>{r.th(dataURL), r.spec}, onReset})
    v2: 비율 고르기 · 빈 곳 드래그로 새 틀 · 변 손잡이 · 결과 미리보기
    v3: 남는 칸 채우기(흐림·단색·거울) · 두 손가락 확대(＋－) · 회전(기울기·90°) · 글자 겹쳐 쓰기(opt.overlayText) */
