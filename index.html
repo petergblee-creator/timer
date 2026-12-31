@@ -1166,8 +1166,8 @@ const CIRC = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 const urlCache = {};
 const dirOf = k => 'rec/' + String(k).slice(2);
 /* 시각: 20분 단위 반올림 + am/pm 작게 (3:40pm) */
-function cuteOne(t) { const m = toMin(t); if (m == null) return esc(t); const r = Math.round(m / 20) * 20, h = Math.floor(r / 60) % 24, mm = r % 60; return `${h % 12 || 12}:${String(mm).padStart(2, '0')}<small>${h < 12 ? 'am' : 'pm'}</small>`; }
-const cute = t => (t || '').split('~').map(x => x.trim()).filter(Boolean).map(cuteOne).join('~');
+function cuteOne(t, u = 20) { const m = toMin(t); if (m == null) return esc(t); const r = Math.round(m / u) * u, h = Math.floor(r / 60) % 24, mm = r % 60; return `${h % 12 || 12}:${String(mm).padStart(2, '0')}<small>${h < 12 ? 'am' : 'pm'}</small>`; }
+const cute = (t, u) => (t || '').split('~').map(x => x.trim()).filter(Boolean).map(x => cuteOne(x, u)).join('~');
 /* 사진 파일 시각: 파일 이름(20261024_154239) → 없으면 파일 수정 시각 */
 function fileTime(f) { const m = /(20\d\d)(\d\d)(\d\d)[_-]?(\d\d)(\d\d)(\d\d)?/.exec(f.name || ''); if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime(); return f.lastModified || Date.now(); }
 
@@ -1333,7 +1333,7 @@ function paintRec() {
       + (c.ph || []).map((p, i) => thHTML(c, p, i)).join('')
       + (`<button class="padd ${RV.cAdd === c.id ? 'on' : ''}" data-padd="${c.id}" aria-label="사진 추가" title="사진 추가">＋</button>`);
     const delB = `<span class="cbt ${RV.mo === c.id || RV.delArm === c.id ? 'op' : ''}">${RV.q ? '' : `<button data-mv="${c.id}|-1" aria-label="위로">↑</button><button data-mv="${c.id}|1" aria-label="아래로">↓</button>`}<button class="mi" data-sv="${c.id}">저장</button><button class="mi" data-ed="${c.id}">수정</button><button class="mi del ${RV.delArm === c.id ? 'arm' : ''}" data-del="${c.id}">${RV.delArm === c.id ? '삭제할까요?' : '삭제'}</button><button class="mo" data-mo="${c.id}" aria-label="저장·수정·삭제" title="저장·수정·삭제">⋯</button></span>`;
-    return head + `<div style="--cc:${ccOf(c.cat)}" class="tl c-${c.cat}${c.plan && !(setsOf(c) || []).some(x => x.d) && !(c.ph || []).length ? ' plan' : ''}" data-cid="${c.id}"><div class="hd2"><span class="tm ${c.t && !c.tq ? '' : 'q'}" data-tm="${c.id}" data-raw="${esc(c.t || '')}">${c.t ? cute(c.t) + (c.tq ? '쯤' : '') : '시각 ✎'}</span><span class="ti" ${ce} data-e="${c.id}|ti" data-ph="제목">${esc(c.ti)}</span><span class="ct" data-cc="${c.id}">${c.cat}</span>${c.plan && !(setsOf(c) || []).some(x => x.d) && !(c.ph || []).length ? '<span class="pl">아직</span>' : ''}${(S => S && S.length && S.every(x => x.d) ? '<span class="dn2">✓ 완료</span>' : '')(c.auto ? null : setsOf(c))}${delB}</div>`
+    return head + `<div style="--cc:${ccOf(c.cat)}" class="tl c-${c.cat}${c.plan && !(setsOf(c) || []).some(x => x.d) && !(c.ph || []).length ? ' plan' : ''}" data-cid="${c.id}"><div class="hd2"><span class="tm ${c.t && !c.tq ? '' : 'q'}" data-tm="${c.id}" data-raw="${esc(c.t || '')}">${c.t ? (c.t5 && c.t5.startsWith(c.t) ? cute(c.t5, 5) : cute(c.t) + (c.tq ? '쯤' : '')) : '시각 ✎'}</span><span class="ti" ${ce} data-e="${c.id}|ti" data-ph="제목">${esc(c.ti)}</span><span class="ct" data-cc="${c.id}">${c.cat}</span>${c.plan && !(setsOf(c) || []).some(x => x.d) && !(c.ph || []).length ? '<span class="pl">아직</span>' : ''}${(S => S && S.length && S.every(x => x.d) ? '<span class="dn2">✓ 완료</span>' : '')(c.auto ? null : setsOf(c))}${delB}</div>`
       + (media ? `<div class="ph2">${media}</div>` : '')
       + (RV.cAdd === c.id ? `<div class="cadd"><button data-ca="gal">🖼 갤러리·영상</button><button data-ca="cam">📷 찍기</button><button data-ca="clip">📋 붙여넣기</button><button data-ca="x">닫기</button><div class="pz2" tabindex="0" id="pz2">PC: 여기를 누르고 Ctrl+V (여러 장 가능)</div></div>` : '')
       + `<div class="cp" ${ce} data-e="${c.id}|cap" data-ph="설명 쓰기">${esc(c.cap || '')}</div>` + (c.auto && (c.cap || '') !== c.al ? `<div class="lsub">타이머가 잰 값: ${esc(c.al)}</div>` : '') + setsHTML(c)
