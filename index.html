@@ -2291,6 +2291,8 @@ function enter(i, silent) {
   S.i = Math.max(0, Math.min(S.steps.length - 1, i));
   const s = S.steps[S.i];
   if (s.ph === 'done') saveRec(true);
+  /* 12/31 세트가 끝날 때마다 바로 저장 — 창을 그냥 닫아도 기록이 남음 */
+  else if (S.i && S.steps[S.i - 1].ph === 'work' && !getLog().some(x => x.id === S.t0 && x.full)) saveRec(false);
   S.left = s.d; S.endAt = performance.now() + s.d * 1000; S.lastSec = -1; S.said = {};
   if (!silent) { const c = CUE[s.ph]; vib(c[0]); beep(c[1], 220, .35); }
   if (!S.paused) phaseSound(s, silent);
